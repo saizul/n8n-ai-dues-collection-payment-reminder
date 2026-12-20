@@ -1,0 +1,187 @@
+{
+  "id": "szCsDuesPlan0003",
+  "name": "CS-D · Dues · 3 7-day collection plan + cash forecast (code) + owner summary (AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 3 · Plan\n**Code** builds a 7-day schedule (Saturday to Thursday, Fridays and public holidays skipped): promise follow-ups on the promised day, visits for large late accounts grouped by area (3 a day), calls in priority order (8 a day), WhatsApp + SMS for friendly reminders. Then a 4-week cash-flow forecast: each balance x a collection probability by stage and risk, timed by the planned action.\n\nThe free LLM writes the owner summary and actions with number tokens only; code inserts the real figures.",
+        "height": 300,
+        "width": 440,
+        "color": 5
+      },
+      "id": "27c62cf4-219d-56cf-a00a-30764caca616",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "92b79bdf-5033-57eb-b9ea-d0dcfaf61965",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx;\nif (!ctx || !ctx.ok) throw new Error('Skipped because an earlier step failed.');\n\nconst HOL = {\"2026-12-16\": \"Victory Day\", \"2026-12-25\": \"Christmas Day\", \"2027-02-21\": \"Language Martyrs' Day\", \"2027-03-09\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-10\": \"Eid ul-Fitr (approx.)\", \"2027-03-11\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-26\": \"Independence Day\", \"2027-04-14\": \"Pohela Boishakh\", \"2027-05-01\": \"May Day\", \"2027-05-16\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-17\": \"Eid ul-Adha (approx.)\", \"2027-05-18\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-20\": \"Buddha Purnima (approx.)\", \"2027-08-05\": \"July Mass Uprising Day\", \"2027-08-25\": \"Janmashtami (approx.)\", \"2027-10-16\": \"Durga Puja (approx.)\", \"2027-12-16\": \"Victory Day\", \"2027-12-25\": \"Christmas Day\"}, DAY = 864e5;\nconst iso = t => new Date(t).toISOString().slice(0, 10);\nconst wd = t => new Date(t).getUTCDay();\nconst WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\nconst MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst nice = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };\nconst tk = v => Math.round(v).toLocaleString('en-IN');\nconst BND = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst BMN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];\nconst niceBn = s => { const d = new Date(s + 'T00:00:00Z'); return BND(d.getUTCDate()) + ' ' + BMN[d.getUTCMonth()] + ' ' + BND(d.getUTCFullYear()); };\n\nconst A = Date.parse(ctx.as_of + 'T00:00:00Z');\nconst days = []; for (let t = A + DAY; t <= A + 7 * DAY; t += DAY) if (wd(t) !== 5 && !HOL[iso(t)]) days.push(iso(t));\nconst offs = []; for (let t = A + DAY; t <= A + 7 * DAY; t += DAY) if (wd(t) === 5 || HOL[iso(t)]) offs.push({ date: iso(t), why: HOL[iso(t)] || 'Friday' });\nconst plan = Object.fromEntries(days.map(d => [d, []]));\nconst CAP = { Visit: 3, Call: 3 };\nconst cnt = (d, k) => plan[d].filter(x => x.type === k).length;\nconst put = (d, e) => { plan[d].push(Object.assign({ date: d }, e)); return d; };\nconst firstFree = (k, from) => days.find(d => d >= (from || days[0]) && cnt(d, k) < CAP[k]);\nconst GOAL = { 'Final notice': 'Collect in full or a written payment plan', 'Firm': 'Collect at least half today and a date for the rest', 'Broken promise': 'Part payment today and a new firm date',\n  'Reminder': 'Get a payment date this week', 'Promise follow-up': 'Confirm the promised payment', 'Friendly': 'Courtesy reminder', 'Due soon': 'Heads-up before the due date' };\nconst act = ctx.customers.filter(c => c.stage !== 'Not due');\nconst when = {};\nif (days.length) {\n  CAP.Call = Math.max(2, Math.ceil(act.filter(c => ['Final notice', 'Firm', 'Broken promise', 'Reminder', 'Friendly'].includes(c.stage)).length / days.length));\n  // 1. promise follow-ups on the promise date (or the first working day)\n  for (const c of act.filter(c => c.stage === 'Promise follow-up')) { const d = days.includes(c.promise.date) ? c.promise.date : (days.find(x => x >= c.promise.date) || days[0]);\n    when[c.cid] = { d: put(d, { type: 'Call', cid: c.cid, name: c.name, area: c.area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: GOAL[c.stage] }), type: 'Call' }; }\n  // 2. visits: big, late or broken-promise accounts, grouped by area so one collector covers one area a day\n  const vis = act.filter(c => !when[c.cid] && ['Final notice', 'Firm', 'Broken promise'].includes(c.stage) && c.total >= 50000);\n  const areas = {}; for (const c of vis) (areas[c.area] = areas[c.area] || []).push(c);\n  const order = Object.entries(areas).sort((a, b) => b[1].reduce((s, c) => s + c.priority, 0) - a[1].reduce((s, c) => s + c.priority, 0));\n  let di = 0;\n  for (const [area, cs] of order) { for (const c of cs) { while (di < days.length && cnt(days[di], 'Visit') >= CAP.Visit) di++; const d = di < days.length ? days[di] : firstFree('Call');\n      if (!d) break; const type = di < days.length ? 'Visit' : 'Call'; when[c.cid] = { d: put(d, { type, cid: c.cid, name: c.name, area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: GOAL[c.stage] }), type }; }\n    if (di < days.length && cnt(days[di], 'Visit') > 0) di++; }\n  // 3. calls in priority order\n  for (const c of act.filter(c => !when[c.cid] && ['Final notice', 'Firm', 'Broken promise', 'Reminder'].includes(c.stage))) { const d = firstFree('Call'); if (!d) break;\n    when[c.cid] = { d: put(d, { type: 'Call', cid: c.cid, name: c.name, area: c.area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: GOAL[c.stage] }), type: 'Call' }; }\n  // 4. messages: friendly and due-soon go out on day 1 by WhatsApp + SMS, with a call later if the amount is large\n  for (const c of act.filter(c => !when[c.cid])) { when[c.cid] = { d: put(days[0], { type: 'Message', cid: c.cid, name: c.name, area: c.area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: GOAL[c.stage] || 'Reminder' }), type: 'Message' };\n    if (['Friendly', 'Reminder'].includes(c.stage) && c.total >= 15000 && days.length > 3) { const d = firstFree('Call', days[Math.min(4, days.length - 1)]) || firstFree('Call', days[3]); if (d) put(d, { type: 'Call', cid: c.cid, name: c.name, area: c.area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: 'Follow up if still unpaid' }); }\n    else if (days.length > 2) put(days[days.length - 1], { type: 'Message', cid: c.cid, name: c.name, area: c.area, phone: c.phone, amount: c.total, stage: c.stage, level: c.level, goal: 'Second reminder if still unpaid' }); }\n}\nconst schedule = days.map(d => ({ date: d, day: WDN[wd(Date.parse(d + 'T00:00:00Z'))], items: plan[d].sort((a, b) => ({ Visit: 0, Call: 1, Message: 2 })[a.type] - ({ Visit: 0, Call: 1, Message: 2 })[b.type] || b.amount - a.amount) }));\n// cash-flow forecast: next 4 weeks, probability by stage and risk, timed by the planned action\nconst PROB = { 'Due soon': 0.85, 'Friendly': 0.7, 'Reminder': 0.5, 'Firm': 0.35, 'Final notice': 0.15, 'Broken promise': 0.3, 'Promise follow-up': 0.7, 'Not due': 0.85 };\nconst LAG = { Visit: 2, Call: 3, Message: 5 };\nconst flows = [];\nfor (const c of ctx.customers) {\n  if (c.stage === 'Not due') { for (const x of c.invoices) flows.push({ t: Date.parse(x.due + 'T00:00:00Z') + 2 * DAY, v: x.out * 0.85 * (1 - c.risk / 250) }); continue; }\n  if (c.stage === 'Promise follow-up') { const pv = Math.min(c.total, c.promise.amount || c.total); flows.push({ t: Date.parse(c.promise.date + 'T00:00:00Z'), v: pv * 0.7 }); flows.push({ t: A + 21 * DAY, v: (c.total - pv) * 0.4 }); continue; }\n  const w = when[c.cid]; const t = w ? Date.parse(w.d + 'T00:00:00Z') + LAG[w.type] * DAY : A + 14 * DAY;\n  const p = PROB[c.stage] * (1 - c.risk / 250); const first = c.stage === 'Firm' || c.stage === 'Broken promise' ? 0.6 : 1;\n  flows.push({ t, v: c.total * p * first }); if (first < 1) flows.push({ t: t + 10 * DAY, v: c.total * p * (1 - first) });\n  flows.push({ t: t + 17 * DAY, v: c.total * (1 - p) * 0.15 });   // late tail: some of the doubtful balance still comes in after follow-ups\n}\nconst weeks = [0, 1, 2, 3].map(k => { const a = A + (1 + 7 * k) * DAY, b = a + 7 * DAY; const exp = Math.round(flows.filter(x => x.t >= a && x.t < b).reduce((s, x) => s + x.v, 0));\n  return { week: k + 1, from: iso(a), to: iso(b - DAY), expected: exp }; });\nconst due = [0, 1, 2, 3].map(k => { const a = A + (1 + 7 * k) * DAY, b = a + 7 * DAY; return ctx.customers.reduce((s, c) => s + c.invoices.filter(x => x.days <= 0 && Date.parse(x.due + 'T00:00:00Z') >= a && Date.parse(x.due + 'T00:00:00Z') < b).reduce((q, x) => q + x.out, 0), 0); });\nweeks.forEach((w, i) => w.falling_due = due[i]);\nconst e7 = Math.round(flows.filter(x => x.t > A && x.t <= A + 7 * DAY).reduce((s, x) => s + x.v, 0));\nconst e28 = weeks.reduce((s, w) => s + w.expected, 0);\nconst all = schedule.flatMap(d => d.items);\nctx.plan = { days, offs, schedule, weeks, expected_7d: e7, expected_28d: e28, visits: all.filter(x => x.type === 'Visit').length, calls: all.filter(x => x.type === 'Call').length, messages: all.filter(x => x.type === 'Message').length,\n  collect_pct: ctx.ageing.total ? Math.round(100 * e28 / ctx.ageing.total) : 0 };\nconst L = ctx.language === 'Bangla' ? 'Bangla in Bengali script' : 'plain English';\nconst facts = { customers_with_dues: ctx.ageing.customers, overdue_share_pct: ctx.ageing.overdue_pct, high_risk_customers: ctx.ageing.high, broken_promises: ctx.ageing.broken, promises_this_week: ctx.ageing.promises,\n  visits_planned: ctx.plan.visits, calls_planned: ctx.plan.calls, share_of_dues_expected_in_4_weeks_pct: ctx.plan.collect_pct, biggest_buckets: ctx.ageing.buckets.filter(b => b.amount).map(b => b.bucket) };\nconst prompt = `You are the collections assistant for ${ctx.business}, a fictional wholesale business in Dhaka. Write for the owner in ${L}. Facts (for your understanding only): ${JSON.stringify(facts)}.\\nUse these tokens instead of writing any number yourself: [[TOTAL_DUE]], [[OVERDUE]], [[OVER90]], [[EXPECTED_7D]], [[EXPECTED_28D]], [[VISITS]], [[CALLS]], [[BROKEN]], [[HIGH_RISK]] (these four already include their noun, e.g. 'the team makes [[VISITS]] and [[CALLS]]'). Never write a digit, amount or date. No emoji.\\nReturn: summary (3-4 sentences: where the money is stuck, what the team does this week, and what to expect), actions (3-5 items {action (concrete, for the owner, one sentence), why (one short sentence)}) such as credit holds, incentives for early payment, who to visit first, or cleaning up the ledger.`;\nconst _jp = prompt + \"\\n\\nReturn ONLY one valid JSON object, no markdown, no extra text, with exactly this shape: {\\\"summary\\\": string, \\\"actions\\\": [{\\\"action\\\": string, \\\"why\\\": string}, ...]}\";\nconst gbody = { model: \"openai/gpt-oss-20b\", temperature: 0.4, reasoning_effort: 'low', max_completion_tokens: 2500, messages: [{ role: 'user', content: _jp }] };\ngbody.response_format = { type: 'json_object' };\n\nreturn [{ json: { ctx, gbody } }];"
+      },
+      "id": "7afdb276-33d8-533b-a5b1-1b639e6a8c3f",
+      "name": "Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gbody) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "268a7bc1-24be-5233-ab54-78ac67d75831",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "GROQ_CREDENTIAL_ID",
+          "name": "Groq"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({}, $('Brief').item.json.gbody, { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', tools: undefined, reasoning_effort: undefined, max_completion_tokens: undefined, max_tokens: 4000 })) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "9afb8f33-aa39-53f6-bb78-54a3abf9e5f2",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 8000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $('Brief').first().json.ctx; const r = $input.first().json;\nctx.models = (ctx.models || []).concat(String(r.model || 'free model').replace(/^.*\\//, ''));\n\nconst HOL = {\"2026-12-16\": \"Victory Day\", \"2026-12-25\": \"Christmas Day\", \"2027-02-21\": \"Language Martyrs' Day\", \"2027-03-09\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-10\": \"Eid ul-Fitr (approx.)\", \"2027-03-11\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-26\": \"Independence Day\", \"2027-04-14\": \"Pohela Boishakh\", \"2027-05-01\": \"May Day\", \"2027-05-16\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-17\": \"Eid ul-Adha (approx.)\", \"2027-05-18\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-20\": \"Buddha Purnima (approx.)\", \"2027-08-05\": \"July Mass Uprising Day\", \"2027-08-25\": \"Janmashtami (approx.)\", \"2027-10-16\": \"Durga Puja (approx.)\", \"2027-12-16\": \"Victory Day\", \"2027-12-25\": \"Christmas Day\"}, DAY = 864e5;\nconst iso = t => new Date(t).toISOString().slice(0, 10);\nconst wd = t => new Date(t).getUTCDay();\nconst WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\nconst MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst nice = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };\nconst tk = v => Math.round(v).toLocaleString('en-IN');\nconst BND = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst BMN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];\nconst niceBn = s => { const d = new Date(s + 'T00:00:00Z'); return BND(d.getUTCDate()) + ' ' + BMN[d.getUTCMonth()] + ' ' + BND(d.getUTCFullYear()); };\nconst EMOJI = /[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{1F000}-\\u{1F2FF}\\u{FE0F}]/gu;\nconst noMoney = s => String(s || '').replace(/(BDT|USD|Tk\\.?|taka|টাকা|৳|\\$)\\s?[\\d০-৯][\\d০-৯,.]*(\\s?(lakh|lac|k|thousand|লাখ|হাজার))?/gi, '').replace(/[\\d০-৯][\\d০-৯,.]*\\s?(lakh|lac|লাখ|হাজার)\\s?(taka|টাকা)?/gi, '');\n\nif (r && r.error && !r.choices) ctx.models[ctx.models.length - 1] = 'rule-based fallback (free AI busy)';\nconst g = (r && r.error && !r.choices ? null : gjson(r)) || {};\nconst bn = ctx.language === 'Bangla';\nconst TOK = /\\[\\[[A-Z_]+\\]\\]/g;\nconst clean = s => String(s || '').replace(EMOJI, '').split(/(?<=[.!?।])\\s+/).filter(x => !/[0-9০-৯]/.test(x.replace(TOK, ''))).join(' ').replace(/\\s+/g, ' ').trim();\nconst amt = v => bn ? '৳' + BND(tk(v)) : 'BDT ' + tk(v);\nconst nn = v => bn ? BND(v) : String(v);\nconst fill = s => s.replace(/\\[\\[TOTAL_DUE\\]\\]/g, amt(ctx.ageing.total)).replace(/\\[\\[OVERDUE\\]\\]/g, amt(ctx.ageing.overdue)).replace(/\\[\\[OVER90\\]\\]/g, amt(ctx.ageing.over90))\n  .replace(/\\[\\[EXPECTED_7D\\]\\]/g, amt(ctx.plan.expected_7d)).replace(/\\[\\[EXPECTED_28D\\]\\]/g, amt(ctx.plan.expected_28d)).replace(/\\[\\[VISITS\\]\\]/g, bn ? nn(ctx.plan.visits) + 'টি ভিজিট' : ctx.plan.visits + ' visit' + (ctx.plan.visits === 1 ? '' : 's')).replace(/\\[\\[CALLS\\]\\]/g, bn ? nn(ctx.plan.calls) + 'টি কল' : ctx.plan.calls + ' call' + (ctx.plan.calls === 1 ? '' : 's'))\n  .replace(/\\[\\[BROKEN\\]\\]/g, bn ? nn(ctx.ageing.broken) + 'টি ভাঙা প্রতিশ্রুতি' : ctx.ageing.broken + ' broken promise' + (ctx.ageing.broken === 1 ? '' : 's')).replace(/\\[\\[HIGH_RISK\\]\\]/g, bn ? nn(ctx.ageing.high) + 'জন উচ্চ ঝুঁকির গ্রাহক' : ctx.ageing.high + ' high-risk customer' + (ctx.ageing.high === 1 ? '' : 's'))\n  .replace(/\\b(customers?|promises?|visits?|calls?)\\s+(customers?|promises?|visits?|calls?)\\b/gi, (m, x, y) => x.replace(/s$/, '') === y.replace(/s$/, '') ? x : m).replace(/(গ্রাহক|ভিজিট|কল|প্রতিশ্রুতি)\\s+\\1/g, '$1').replace(TOK, '');\nconst rawSum = String(g.summary || '');\nlet summary = fill(clean(noMoney(rawSum)));\nconst lead = bn ? ('মোট বকেয়া ' + amt(ctx.ageing.total) + ', যার ' + amt(ctx.ageing.over90) + ' ৯০ দিনের বেশি পুরোনো। আগামী ৭ দিনে আনুমানিক ' + amt(ctx.plan.expected_7d) + ' আদায় হতে পারে।')\n  : ('Total dues ' + amt(ctx.ageing.total) + ', of which ' + amt(ctx.ageing.over90) + ' is over 90 days. Expected collections: about ' + amt(ctx.plan.expected_7d) + ' in the next 7 days.');\nif (summary.length >= 60 && !summary.includes(amt(ctx.ageing.total))) summary = lead + ' ' + summary;\nif (summary.length < 60) summary = bn ? ('মোট বকেয়া ' + amt(ctx.ageing.total) + ', যার মধ্যে মেয়াদোত্তীর্ণ ' + amt(ctx.ageing.overdue) + '। এ সপ্তাহে ' + nn(ctx.plan.visits) + 'টি ভিজিট ও ' + nn(ctx.plan.calls) + 'টি কল। আগামী ৭ দিনে আনুমানিক ' + amt(ctx.plan.expected_7d) + ' আদায় হতে পারে।')\n  : ('Total dues ' + amt(ctx.ageing.total) + ', of which ' + amt(ctx.ageing.overdue) + ' is overdue and ' + amt(ctx.ageing.over90) + ' is over 90 days. This week the team makes ' + ctx.plan.visits + ' visits and ' + ctx.plan.calls + ' calls. Expected collections: about ' + amt(ctx.plan.expected_7d) + ' in 7 days and ' + amt(ctx.plan.expected_28d) + ' in 4 weeks.');\nlet actions = arr(g.actions).slice(0, 5).map(a => ({ action: clip(fill(clean(a.action)), 220), why: clip(fill(clean(a.why)), 200) })).filter(a => a.action.length > 10);\nif (!actions.length) actions = bn ? [{ action: 'চূড়ান্ত নোটিশ পর্যায়ের গ্রাহকদের বাকিতে নতুন মাল দেওয়া বন্ধ রাখুন।', why: 'বকেয়া আর না বাড়ানোর জন্য।' }, { action: 'প্রতিশ্রুতি ভঙ্গকারীদের আগে ভিজিট করুন।', why: 'তাদের ঝুঁকি সবচেয়ে বেশি।' }]\n  : [{ action: 'Put customers at the final-notice stage on cash-only until they clear the oldest invoice.', why: 'Stops the balance from growing.' }, { action: 'Visit broken-promise accounts first.', why: 'They carry the highest risk.' }, { action: 'Offer a small discount for payment within seven days to friendly-stage customers.', why: 'Brings cash forward cheaply.' }];\nctx.owner = { summary, actions };\n\nreturn [{ json: { ctx } }];"
+      },
+      "id": "ce44b04f-a3c2-5be2-bbbb-6912c08736e2",
+      "name": "Validate + guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Free LLM (Groq gpt-oss → OpenRouter :free)": {
+      "main": [
+        [
+          {
+            "node": "Validate + guard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief": {
+      "main": [
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback": {
+      "main": [
+        [
+          {
+            "node": "Validate + guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}

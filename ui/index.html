@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Dues Collection & Payment Reminder Agent · live n8n demo · Saizul Amin</title><meta name="description" content="Live n8n demo: customer ledger CSV to ageing buckets, risk scores, Bangla and English payment reminders (WhatsApp, SMS, email), a 7-day call and visit plan and a cash-flow forecast."><meta name="robots" content="noindex">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}
+:root{--ink:#0f1b2d;--ink2:#2b3a52;--mute:#5b6b80;--line:#e6ebf3;--blue:#0071e3;--violet:#5e5ce6;--green:#1f9d55;--amber:#c27c0e;--red:#d93a3f;--bg:#f3f6fb}
+html,body{margin:0;background:radial-gradient(900px 520px at 10% -10%,rgba(0,113,227,.15),transparent 60%),radial-gradient(800px 520px at 100% 0%,rgba(191,90,242,.12),transparent 60%),radial-gradient(700px 500px at 50% 115%,rgba(48,209,88,.08),transparent 60%),var(--bg);
+ font-family:'Inter','Hind Siliguri',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink2);-webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+.glass{background:rgba(255,255,255,.78);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.9);
+ box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 70px -34px rgba(16,40,90,.32),0 8px 22px -14px rgba(16,40,90,.14);border-radius:26px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.kick{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(0,113,227,.09);color:var(--blue);font:600 11.5px/1 Inter,sans-serif;letter-spacing:.09em}
+.brand{font-size:13px;color:var(--mute)}.brand a{color:var(--blue);text-decoration:none;font-weight:600}
+h1{margin:12px 0 8px;font-size:clamp(26px,3.6vw,40px);line-height:1.08;letter-spacing:-.03em;color:var(--ink);font-weight:800}
+.lead{margin:0;max-width:820px;font-size:16px;line-height:1.6;color:var(--mute)}
+.bn{margin-top:6px;font-size:14.5px;color:#6a7890}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.flow span{padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink)}
+.flow span.ai{border-color:rgba(94,92,230,.35);background:rgba(94,92,230,.06)}
+.flow i{font-style:normal;color:#9aa6b8;align-self:center}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{padding:22px}
+label{display:block;font-size:13px;font-weight:650;color:var(--ink);margin:14px 0 6px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;font-size:14.5px;color:var(--ink);background:#fff;border:1px solid #d5ddea;border-radius:13px;padding:11px 12px;transition:border-color .2s,box-shadow .2s}
+textarea{min-height:260px;line-height:1.5;resize:vertical;font-size:13.5px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.14)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:#8090a6;margin-top:6px;line-height:1.45}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit;font-weight:650;font-size:14.5px;border-radius:14px;padding:12px 16px;cursor:pointer;border:1px solid #d5ddea;background:#fff;color:var(--ink);transition:transform .12s,box-shadow .2s,background .2s}
+button:hover{transform:translateY(-1px)}
+button.primary{flex:1;border:0;color:#fff;background:linear-gradient(135deg,#0a84ff,#5e5ce6);box-shadow:0 14px 28px -12px rgba(10,132,255,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+button:disabled{opacity:.6;cursor:wait;transform:none}
+button.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.empty{padding:40px 26px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.steps{list-style:none;margin:18px auto 0;padding:0;max-width:420px;text-align:left}
+.steps li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;margin:6px 0;background:#fff;border:1px solid var(--line);font-size:14px;color:#8a97aa}
+.steps li .dot{width:10px;height:10px;border-radius:50%;background:#d5ddea;flex:none}
+.steps li.on{color:var(--ink)}.steps li.on .dot{background:var(--blue);box-shadow:0 0 0 5px rgba(0,113,227,.15);animation:p 1.1s infinite}
+.steps li.done{color:var(--ink)}.steps li.done .dot{background:var(--green)}
+@keyframes p{50%{box-shadow:0 0 0 9px rgba(0,113,227,.05)}}
+.err{margin:12px 0;padding:14px 16px;border-radius:14px;background:#fff1f1;border:1px solid #f5c2c4;color:#9b1c22;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line)}
+.kpi .v{font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.kpi .l{font-size:12px;color:var(--mute);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin:14px 0;box-shadow:0 12px 32px -24px rgba(16,40,90,.3)}
+.card h3{margin:0 0 10px;font-size:16px;color:var(--ink);letter-spacing:-.01em}
+.card h3 small{font-weight:500;color:var(--mute);font-size:12.5px;margin-left:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:650;margin:2px 4px 2px 0;white-space:nowrap}
+.pos{background:#e6f6ec;color:#17733f}.neg{background:#fde8e9;color:#a8262b}.neu{background:#eef1f6;color:#4d5b70}.mix{background:#fff3dc;color:#8a5a00}
+.flag{background:#2b1d3d;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:9px 10px;background:#f5f7fb;font-weight:650}
+td{padding:10px;border-top:1px solid #eef2f7;vertical-align:top;color:var(--ink)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.reply{background:#f6f9ff;border:1px solid #dfe8fb;border-radius:12px;padding:10px 12px;margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.status{font-size:12px;font-weight:650}
+.muted{color:var(--mute)}
+.note{margin-top:18px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;line-height:1.6;color:#6b4e00}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.foot a{padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid #d5ddea;color:var(--ink);background:#fff}
+.foot a.p{background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;border:0}
+ul.clean{margin:6px 0 0 18px;padding:0;line-height:1.6}
+.small{font-size:12.5px}
+
+.grid{grid-template-columns:420px 1fr}
+.grid>*{min-width:0}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.btns button{white-space:nowrap}
+textarea#csv{min-height:330px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;white-space:pre;overflow-x:auto}
+.stg{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap;background:var(--b);color:var(--f)}
+.lv{font-weight:700}
+.kpi .v{font-size:24px;white-space:nowrap}
+.dtwo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}@media(max-width:760px){.dtwo{grid-template-columns:1fr}}
+.ab{display:flex;flex-direction:column;gap:12px;margin-top:6px}.abr{display:grid;grid-template-columns:92px minmax(0,1fr) 118px;gap:10px;align-items:center}
+.abl{font-size:13px;color:var(--ink2)}.abt{height:22px;background:#f1f4f9;border-radius:7px;overflow:hidden;display:block}.abt i{display:block;height:100%;border-radius:7px}
+.abv{display:flex;flex-direction:column;font-size:13px;line-height:1.2;text-align:right}.abv small{color:var(--mute);font-size:11px}
+.mini i{display:block;height:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.msg{white-space:pre-wrap;background:#fff;border:1px solid #dfe8fb;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-top:6px;color:var(--ink2)}
+.sms{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.day{background:#f5f7fb;border:1px solid var(--line);border-radius:16px;padding:10px;min-height:120px}
+.day h4{margin:2px 4px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.act{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:8px 10px;margin:7px 0;font-size:12.5px;line-height:1.4}
+.act b{color:var(--ink)}.act .t{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.why{font-size:11.5px;color:var(--mute);margin-top:3px}
+td.num,th.num{text-align:right;white-space:nowrap}
+.mini{display:flex;height:8px;border-radius:999px;overflow:hidden;background:#eef1f6;min-width:90px}
+</style></head><body><div class="wrap">
+<div class="top"><span class="kick">LIVE n8n DEMO · 5 CONNECTED WORKFLOWS</span><span class="brand">by <a href="https://saizul.com/" target="_blank" rel="noopener">Saizul Amin</a></span></div>
+<h1>AI Dues Collection &amp; Payment Reminder Agent</h1>
+<p class="lead">Paste your customer ledger as CSV. n8n ages every open invoice into 0-30, 31-60, 61-90 and 90+ day buckets, scores each customer and picks a reminder stage in code, writes polite-to-firm WhatsApp, SMS and email reminders in Bangla or English, plans a 7-day call and visit schedule for Saturday to Thursday and forecasts how much cash will come in.</p>
+<p class="bn">বাকির খাতা (CSV) দিন: কার কত টাকা কতদিন বাকি, কাকে আগে ফোন বা ভিজিট করবেন, বাংলায় বিনয়ী থেকে কড়া রিমাইন্ডার, আর আগামী সপ্তাহে কত টাকা আদায় হতে পারে। হিসাব কোডে হয়; AI কারও নাম, ফোন বা টাকার অঙ্ক দেখে না।</p>
+<div class="flow"><span>Ledger CSV in</span><i>→</i><span>SW1 · Ageing, risk score, stage (code)</span><i>→</i><span class="ai">SW2 · Reminder templates (AI) filled by code + SMS</span><i>→</i><span>SW3 · 7-day plan, cash forecast (code) + owner summary</span><i>→</i><span>Dashboard</span></div>
+<div class="grid">
+<div class="glass panel">
+<label for="biz">Your business name (fictional)</label><input id="biz" value="Karwan Bazar Wholesale" maxlength="60">
+<div class="row2"><div><label for="asof">As of</label><input id="asof" type="date"></div><div><label for="lang">Reminders in</label><select id="lang"><option>Bangla</option><option>English</option></select></div></div>
+<label for="csv">Customer ledger (CSV)</label><textarea id="csv" spellcheck="false" placeholder="customer_id,customer,area,phone,invoice_no,invoice_date,due_date,amount,paid,last_payment_date,promised_date,promised_amount,channel"></textarea>
+<div class="hint">One row per invoice. Columns: <b>customer_id, customer, area, phone, invoice_no, invoice_date, due_date, amount, paid</b>, optional <b>last_payment_date, promised_date, promised_amount, channel</b>. Dates YYYY-MM-DD or DD/MM/YYYY. Up to 400 invoices and 80 customers.</div>
+<div class="btns"><button id="go" class="primary">Plan collections</button><button id="sample">Load sample</button><button id="clear">Clear</button></div>
+</div>
+<div id="out"><div class="glass empty"><b>Your collection dashboard appears here</b>Load the sample (18 invoices of 14 fictional Dhaka shops buying from a wholesaler, with partial payments and broken promises) or paste your own ledger, then press Plan collections.</div></div>
+</div>
+<div id="out2" style="margin-top:6px"></div>
+<div class="note"><b>Free-model demo.</b> This public demo runs on free AI models (Groq gpt-oss and OpenRouter free models), so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>
+<div class="foot"><a class="p" href="https://saizul.com/ai-automation-projects/" target="_blank" rel="noopener">More live demos</a><a href="https://saizul.com/contact/" target="_blank" rel="noopener">Build this for my business</a><a href="https://github.com/saizul/n8n-ai-dues-collection-payment-reminder" target="_blank" rel="noopener">Workflows on GitHub</a></div>
+<p class="small muted" style="margin-top:14px">Built with self-hosted n8n (5 connected workflows: main, 3 sub-workflows and a form entry) and free AI models by Saizul Amin. All sample data is fictional.</p>
+</div><script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arr = x => Array.isArray(x) ? x : (x ? [x] : []);
+function copyText(t, btn){
+  const done = () => { if (btn) { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 1400); } };
+  try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(done, fallback); return; } } catch (e) {}
+  fallback();
+  function fallback(){ const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { if (btn) btn.textContent = 'Select and copy'; } ta.remove(); }
+}
+function runSteps(labels){
+  const box = $('#out'); let i = 0, t0 = Date.now();
+  box.innerHTML = '<div class="card empty"><b>Running 5 connected workflows</b><span id="elapsed">0 s</span><ul class="steps">' + labels.map((l, k) => '<li id="st' + k + '"><span class="dot"></span>' + esc(l) + '</li>').join('') + '</ul></div>';
+  const tick = () => { const s = Math.round((Date.now() - t0) / 1000); const e = $('#elapsed'); if (e) e.textContent = s + ' s · free models can take 20-90 s';
+    const want = Math.min(labels.length - 1, Math.floor(s / 9));
+    while (i <= want) { const li = $('#st' + i); if (li) { li.className = 'on'; if (i > 0) $('#st' + (i - 1)).className = 'done'; } i++; } };
+  tick(); return setInterval(tick, 1000);
+}
+async function callApi(url, body){
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j; try { j = await r.json(); } catch (e) { throw new Error('The demo server did not answer correctly (HTTP ' + r.status + '). Please try again in a minute.'); }
+  if (!j || j.ok === false) throw new Error((j && j.error) || 'Something went wrong. Please try again.');
+  return j;
+}
+function donut(parts, size){
+  size = size || 150; const tot = parts.reduce((a, p) => a + p.v, 0) || 1; const r = size / 2 - 14, c = 2 * Math.PI * r; let off = 0;
+  let s = '<svg viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" role="img"><circle cx="' + size/2 + '" cy="' + size/2 + '" r="' + r + '" fill="none" stroke="#eef1f6" stroke-width="18"/>';
+  for (const p of parts) { if (!p.v) continue; const len = c * p.v / tot;
+    s += '<circle cx="' + size/2 + '" cy="' + size/2 + '" r="' + r + '" fill="none" stroke="' + p.c + '" stroke-width="18" stroke-dasharray="' + len + ' ' + (c - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 ' + size/2 + ' ' + size/2 + ')"/>'; off += len; }
+  return s + '</svg>';
+}
+function legend(parts){ return '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px">' + parts.map(p => '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + p.c + ';margin-right:7px"></span>' + esc(p.l) + ' <b style="color:#0f1b2d">' + p.v + '</b></span>').join('') + '</div>'; }
+
+const API = 'https://n8n.saizul.com/webhook/dues-collection-api';
+const SAMPLE = "customer_id,customer,area,phone,invoice_no,invoice_date,due_date,amount,paid,last_payment_date,promised_date,promised_amount,channel\nSMP-01,Rahim General Store,Mirpur 10,01000-000011,INV-2410,2026-08-10,2026-09-09,84500,20000,2026-09-20,,,bKash\nSMP-01,Rahim General Store,Mirpur 10,01000-000011,INV-2466,2026-09-02,2026-10-02,46200,0,,,,bKash\nSMP-02,Shapla Super Shop,Dhanmondi,01000-000012,INV-2501,2026-10-15,2026-11-14,62000,0,2026-10-05,2026-12-10,30000,Bank\nSMP-03,Nur Pharmacy,Mohammadpur,01000-000013,INV-2533,2026-11-01,2026-12-01,18750,0,,,,Nagad\nSMP-04,Al-Madina Traders,Old Dhaka,01000-000014,INV-2380,2026-07-20,2026-08-19,125000,50000,2026-09-01,,,Bank\nSMP-04,Al-Madina Traders,Old Dhaka,01000-000014,INV-2455,2026-08-28,2026-09-27,38400,0,,,,Bank\nSMP-05,Bismillah Rice Agency,Mirpur 1,01000-000015,INV-2520,2026-10-28,2026-11-27,72300,0,2026-10-20,2026-12-23,72300,bKash\nSMP-06,Green Leaf Mart,Uttara,01000-000016,INV-2547,2026-11-12,2026-12-12,24900,0,2026-11-30,,,Nagad\nSMP-06,Green Leaf Mart,Uttara,01000-000016,INV-2580,2026-12-05,2027-01-04,31000,0,,,,Nagad\nSMP-07,Sonali Fashion House,Mirpur 10,01000-000017,INV-2476,2026-09-10,2026-10-10,58000,10000,2026-10-25,,,bKash\nSMP-08,\"Ma Telecom & Variety\",Mohammadpur,01000-000018,INV-2489,2026-09-25,2026-10-25,21600,0,,,,Cash\nSMP-09,City Bakery,Dhanmondi,01000-000019,INV-2560,2026-11-20,2026-12-22,15400,0,2026-11-18,,,bKash\nSMP-10,Khan Hardware,Old Dhaka,01000-000020,INV-2420,2026-08-25,2026-09-24,67800,0,,,,Bank\nSMP-11,Rupali Cosmetics,Uttara,01000-000021,INV-2512,2026-10-20,2026-11-19,33250,15000,2026-12-01,,,Nagad\nSMP-12,Hasan Electronics,Mirpur 1,01000-000022,INV-2398,2026-08-01,2026-08-31,96000,0,2026-07-15,2026-11-30,50000,Bank\nSMP-13,Fresh Fruits Corner,Uttara,01000-000023,INV-2575,2026-12-01,2026-12-31,12600,0,,,,bKash\nSMP-14,Tasnim Stationery,Mohammadpur,01000-000024,INV-2441,2026-09-01,2026-10-01,9800,9800,2026-10-02,,,Cash\nSMP-14,Tasnim Stationery,Mohammadpur,01000-000024,INV-2552,2026-11-15,2026-12-15,14200,0,,,,Cash", REF = '2026-12-20';
+const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+$('#asof').value = today();
+$('#sample').onclick = () => { const sh = Date.parse(today() + 'T00:00:00Z') - Date.parse(REF + 'T00:00:00Z');
+  $('#csv').value = SAMPLE.replace(/\d{4}-\d{2}-\d{2}/g, d => new Date(Date.parse(d + 'T00:00:00Z') + sh).toISOString().slice(0, 10)); $('#asof').value = today(); $('#biz').value = 'Karwan Bazar Wholesale'; };
+$('#clear').onclick = () => { $('#csv').value = ''; };
+const ST = { 'Due soon': ['#e8f0ff', '#1d4fb8'], 'Friendly': ['#e6f6ec', '#17733f'], 'Reminder': ['#fff3dc', '#8a5a00'], 'Firm': ['#ffe9d6', '#a14b00'], 'Final notice': ['#fde8e9', '#a8262b'], 'Promise follow-up': ['#efeaff', '#5b3cc4'], 'Broken promise': ['#2b1d3d', '#ffffff'], 'Not due': ['#eef1f6', '#4d5b70'] };
+const BC = { 'Not due': '#9fb8d9', '1-30': '#22a45d', '31-60': '#e6a019', '61-90': '#f07c2c', '90+': '#e0484e' };
+const LC = { High: '#d93a3f', Medium: '#c27c0e', Low: '#1f9d55' };
+const TC = { Visit: '#5e5ce6', Call: '#0a84ff', Message: '#22a45d' };
+const tk = v => 'BDT ' + Math.round(v).toLocaleString('en-IN');
+const kf = v => v >= 100000 ? (v / 100000).toFixed(v >= 1000000 ? 1 : 2).replace(/\.?0+$/, '') + ' lakh' : Math.round(v / 1000) + 'k';
+const dm = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]; };
+const stg = s => '<span class="stg" style="--b:' + (ST[s] || ST['Not due'])[0] + ';--f:' + (ST[s] || ST['Not due'])[1] + '">' + esc(s) + '</span>';
+let R = null, SEL = 0;
+$('#go').onclick = async () => {
+  const btn = $('#go'); btn.disabled = true; btn.textContent = 'Planning…'; $('#out2').innerHTML = '';
+  const timer = runSteps(['Reading the ledger and dates', 'SW1 · Ageing buckets, risk score and stage (code)', 'SW2 · AI writes reminder templates per stage (no customer data)', 'SW2 · Code fills amounts, invoices, links and SMS', 'SW3 · 7-day plan and cash forecast (code)', 'SW3 · Owner summary']);
+  try { const j = await callApi(API, { business: $('#biz').value, as_of: $('#asof').value, language: $('#lang').value, csv: $('#csv').value }); clearInterval(timer); R = j.result; SEL = 0; render(R); }
+  catch (e) { clearInterval(timer); $('#out').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+  btn.disabled = false; btn.textContent = 'Plan collections';
+};
+function ageBars(a){
+  const mx = Math.max(1, ...a.buckets.map(b => b.amount));
+  return '<div class="ab">' + a.buckets.map(b => '<div class="abr"><span class="abl">' + (b.bucket === 'Not due' ? 'Not yet due' : b.bucket + ' days') + '</span><span class="abt"><i style="width:' + Math.max(b.amount ? 2 : 0, 100 * b.amount / mx) + '%;background:' + BC[b.bucket] + '"></i></span><span class="abv"><b>' + tk(b.amount) + '</b><small>' + b.customers + ' customer' + (b.customers === 1 ? '' : 's') + '</small></span></div>').join('') + '</div>';
+}
+function cashChart(p){
+  const W = 720, Hh = 230, pl = 64, pb = 44, pt = 14, n = p.weeks.length, mx = Math.max(1, ...p.weeks.map(w => Math.max(w.expected, w.falling_due))) * 1.15, bw = (W - pl - 20) / n;
+  const Y = v => pt + (1 - v / mx) * (Hh - pt - pb);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" role="img" aria-label="Expected collections per week">';
+  for (let k = 0; k <= 4; k++) { const v = mx * k / 4; s += '<line x1="' + pl + '" x2="' + (W - 10) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eef1f6"/><text x="' + (pl - 8) + '" y="' + (Y(v) + 4) + '" font-size="10.5" fill="#8a97aa" text-anchor="end">' + kf(v) + '</text>'; }
+  p.weeks.forEach((w, i) => { const x = pl + i * bw + bw * 0.18, ww = bw * 0.3;
+    s += '<rect x="' + x + '" y="' + Y(w.expected) + '" width="' + ww + '" height="' + (Y(0) - Y(w.expected)) + '" rx="6" fill="#0a84ff"/>';
+    s += '<rect x="' + (x + ww + 6) + '" y="' + Y(w.falling_due) + '" width="' + ww + '" height="' + (Y(0) - Y(w.falling_due)) + '" rx="6" fill="#c9d6ea"/>';
+    s += '<text x="' + (x + ww / 2) + '" y="' + (Y(w.expected) - 6) + '" font-size="11" fill="#0f1b2d" text-anchor="middle" font-weight="650">' + kf(w.expected) + '</text>';
+    s += '<text x="' + (x + ww + 3) + '" y="' + (Hh - 24) + '" font-size="11.5" fill="#2b3a52" text-anchor="middle">Week ' + w.week + '</text><text x="' + (x + ww + 3) + '" y="' + (Hh - 9) + '" font-size="10.5" fill="#8a97aa" text-anchor="middle">' + dm(w.from) + ' to ' + dm(w.to) + '</text>'; });
+  return s + '</svg><div class="legend" style="display:flex;gap:16px;font-size:12px;color:#5b6b80;margin-top:4px"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0a84ff;margin-right:6px"></span>Expected collections</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#c9d6ea;margin-right:6px"></span>New invoices falling due</span></div>';
+}
+function csvOf(rows){ const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'; return rows.map(r => r.map(q).join(',')).join('\n'); }
+function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function msgCard(){
+  const m = R.messages[SEL]; if (!m) return '<p class="muted">No reminders needed.</p>';
+  return '<div class="two"><div><b class="small">WhatsApp</b><div class="msg">' + esc(m.whatsapp) + '</div><div class="btns" style="margin-top:6px"><button class="sm" id="cpw">Copy WhatsApp text</button><a class="small" style="align-self:center" href="https://wa.me/?text=' + encodeURIComponent(m.whatsapp) + '" target="_blank" rel="noopener">Open in WhatsApp</a></div>' +
+    '<b class="small" style="display:block;margin-top:12px">SMS · ' + m.sms_chars + ' characters · ' + m.sms_segments + ' segment' + (m.sms_segments > 1 ? 's' : '') + (m.sms_unicode ? ' (Bangla Unicode, 70 per segment)' : ' (GSM, 160 per segment)') + '</b><div class="msg sms">' + esc(m.sms) + '</div>' +
+    '<b class="small" style="display:block;margin-top:12px">Call script note</b><div class="msg">' + esc(m.call_note) + '</div></div>' +
+    '<div><b class="small">Email</b><div class="msg">' + esc('Subject: ' + m.email_subject + '\n\n' + m.email_body) + '</div><button class="sm" id="cpm" style="margin-top:6px">Copy email</button>' + (m.template_from_ai ? '' : '<div class="why">Tested template used for this stage (the AI text did not pass the checks).</div>') + '</div></div>';
+}
+function bindMsg(){ const m = R.messages[SEL]; if (!m) return; $('#cpw').onclick = () => copyText(m.whatsapp, $('#cpw')); $('#cpm').onclick = () => copyText('Subject: ' + m.email_subject + '\n\n' + m.email_body, $('#cpm'));
+  document.querySelectorAll('.mc').forEach(b => b.onclick = () => { SEL = +b.dataset.i; document.querySelectorAll('.mc').forEach(x => x.classList.toggle('on', x === b)); $('#mbox').innerHTML = msgCard(); bindMsg(); }); }
+function render(r){
+  const a = r.ageing, p = r.plan;
+  const lv = { High: r.customers.filter(c => c.level === 'High').length, Medium: r.customers.filter(c => c.level === 'Medium').length, Low: r.customers.filter(c => c.level === 'Low').length };
+  let h = '<div class="kpis"><div class="kpi"><div class="v">' + kf(a.total) + '</div><div class="l">Total dues, BDT</div></div><div class="kpi"><div class="v" style="color:#c27c0e">' + a.overdue_pct + '%</div><div class="l">Overdue</div></div>' +
+    '<div class="kpi"><div class="v" style="color:#d93a3f">' + kf(a.over90) + '</div><div class="l">Over 90 days, BDT</div></div><div class="kpi"><div class="v" style="color:#1f9d55">' + kf(p.expected_7d) + '</div><div class="l">Expected in 7 days</div></div></div>';
+  h += '<div class="card"><h3>Owner summary <small>' + esc(r.business) + ' · as of ' + esc(dm(r.as_of)) + ' · ' + a.customers + ' customers · ' + a.invoices + ' open invoices</small></h3><p style="margin:0 0 8px;line-height:1.65">' + esc(r.owner.summary) + '</p><ul class="clean">' + r.owner.actions.map(x => '<li><b>' + esc(x.action) + '</b> <span class="muted">' + esc(x.why) + '</span></li>').join('') + '</ul></div>';
+  h += '<div class="dtwo"><div class="card"><h3>Ageing <small>outstanding by days overdue</small></h3>' + ageBars(a) + '</div><div class="card"><h3>Customer risk <small>score in code, explainable</small></h3><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">' + donut([{ l: 'High', v: lv.High, c: '#e0484e' }, { l: 'Medium', v: lv.Medium, c: '#e6a019' }, { l: 'Low', v: lv.Low, c: '#22a45d' }], 150) + legend([{ l: 'High risk', v: lv.High, c: '#e0484e' }, { l: 'Medium', v: lv.Medium, c: '#e6a019' }, { l: 'Low', v: lv.Low, c: '#22a45d' }]) + '</div>' +
+    '<p class="small muted" style="margin:10px 0 0">' + a.broken + ' broken promise' + (a.broken === 1 ? '' : 's') + ' · ' + a.promises + ' promise' + (a.promises === 1 ? '' : 's') + ' due this week · ' + p.visits + ' visits and ' + p.calls + ' calls planned</p></div></div>';
+  $('#out').innerHTML = h; h = '';
+  h += '<div class="card"><h3>Customers by priority <small>priority = risk score x size of the balance</small></h3><div style="text-align:right;margin:-4px 0 8px"><button class="sm" id="dla">Download ageing CSV</button></div><div class="tbl"><table><tr><th>Customer</th><th class="num">Due</th><th>Age mix</th><th class="num">Oldest</th><th>Risk</th><th>Stage</th><th>Promise</th></tr>' +
+    r.customers.map(c => '<tr><td style="min-width:170px"><b>' + esc(c.name) + '</b><div class="muted small">' + esc(c.area) + ' · ' + c.invoices.length + ' invoice' + (c.invoices.length > 1 ? 's' : '') + ' · ' + esc(c.channel) + '</div></td><td class="num"><b>' + tk(c.total) + '</b></td><td><div class="mini">' + Object.entries(c.buckets).filter(([, v]) => v).map(([b, v]) => '<i style="width:' + (100 * v / c.total) + '%;background:' + BC[b] + '"></i>').join('') + '</div></td><td class="num">' + (c.oldest > 0 ? c.oldest + ' d' : '-') + '</td>' +
+      '<td><span class="lv" style="color:' + LC[c.level] + '">' + c.risk + ' ' + c.level + '</span><div class="why">' + esc(c.risk_why.slice(0, 3).join('; ')) + '</div></td><td>' + stg(c.stage) + '</td><td class="small">' + (c.promise ? esc(c.promise.status) + '<div class="muted">' + esc(dm(c.promise.date)) + (c.promise.amount ? ' · ' + tk(c.promise.amount) : '') + '</div>' : '<span class="muted">-</span>') + '</td></tr>').join('') + '</table></div></div>';
+  h += '<div class="card"><h3>Reminders <small>' + r.messages.length + ' customers · AI writes one template per stage without seeing any customer data; code fills the facts</small></h3><div class="chips">' + r.messages.map((m, i) => '<button class="sm mc' + (i === SEL ? ' on' : '') + '" data-i="' + i + '">' + esc(m.name) + '</button>').join('') + '</div><div id="mbox">' + msgCard() + '</div></div>';
+  h += '<div class="card"><h3>7-day collection plan <small>Saturday to Thursday · ' + p.visits + ' visits grouped by area · ' + p.calls + ' calls · ' + p.messages + ' WhatsApp + SMS' + (p.offs.length ? ' · off: ' + esc(p.offs.map(o => dm(o.date) + ' ' + o.why).join(', ')) : '') + '</small></h3><div style="text-align:right;margin:-4px 0 8px"><button class="sm" id="dls">Download call list CSV</button></div><div class="board">' +
+    p.schedule.map(d => '<div class="day"><h4>' + esc(d.day.slice(0, 3) + ' ' + dm(d.date)) + ' · ' + d.items.length + '</h4>' + d.items.map(x => '<div class="act" style="--c:' + TC[x.type] + '"><div class="t">' + x.type + ' · ' + esc(x.area) + '</div><b>' + esc(x.name) + '</b><div>' + tk(x.amount) + ' · ' + esc(x.stage) + '</div><div class="why">' + esc(x.goal) + '</div></div>').join('') + '</div>').join('') + '</div></div>';
+  h += '<div class="card"><h3>Cash-flow forecast <small>next 4 weeks · ' + tk(p.expected_28d) + ' expected (' + p.collect_pct + '% of all dues) · each balance x a collection probability by stage and risk</small></h3>' + cashChart(p) + '</div>';
+  h += '<p class="small muted">' + (r.shifted ? 'Sample dates moved to today · ' : '') + (r.msg_guards.length ? 'Tested templates used for: ' + esc(r.msg_guards.join(', ')) + ' · ' : '') + 'engine: ' + esc(r.engine) + ' · ' + esc(r.seconds) + ' s</p>';
+  $('#out2').innerHTML = h;
+  bindMsg();
+  $('#dla').onclick = () => download('ageing-' + r.as_of + '.csv', csvOf([['Customer ID', 'Customer', 'Area', 'Phone', 'Total due (BDT)', 'Not due', '1-30', '31-60', '61-90', '90+', 'Oldest days', 'Risk', 'Level', 'Stage', 'Promise date', 'Promise status']].concat(r.customers.map(c => [c.cid, c.name, c.area, c.phone, c.total, c.buckets['Not due'], c.buckets['1-30'], c.buckets['31-60'], c.buckets['61-90'], c.buckets['90+'], c.oldest, c.risk, c.level, c.stage, c.promise ? c.promise.date : '', c.promise ? c.promise.status : '']))));
+  $('#dls').onclick = () => download('collection-plan-' + r.as_of + '.csv', csvOf([['Date', 'Day', 'Action', 'Customer', 'Area', 'Phone', 'Amount (BDT)', 'Stage', 'Goal']].concat(p.schedule.flatMap(d => d.items.map(x => [d.date, d.day, x.type, x.name, x.area, x.phone, x.amount, x.stage, x.goal])))));
+}
+</script></body></html>

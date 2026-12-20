@@ -1,0 +1,187 @@
+{
+  "id": "szCsDuesMsgs0002",
+  "name": "CS-D · Dues · 2 Reminder messages (AI templates, code fills facts + SMS)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 2 · Reminders\nThe free LLM never sees a customer name, phone or amount. It writes one WhatsApp and one email template **per stage** (polite to firm, Bangla or English) with tokens, plus an anonymous call-script line for the top customers.\n\n**Code** drops any sentence where the model wrote a digit, falls back to tested templates, then fills name, amount, invoice list, dates and a payment link, and builds the SMS (160 GSM characters in English, segment count for Bangla Unicode).",
+        "height": 300,
+        "width": 440,
+        "color": 5
+      },
+      "id": "887a8f81-4077-5515-9287-b8d73b260bcb",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "db983be6-f38e-5e9d-a06d-d8266752a5c2",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx;\nif (!ctx || !ctx.ok) throw new Error('Skipped because an earlier step failed.');\n\nconst ORDER = [\"Due soon\", \"Friendly\", \"Reminder\", \"Firm\", \"Final notice\", \"Promise follow-up\", \"Broken promise\"];\nconst act = ctx.customers.filter(c => c.stage !== 'Not due');\nconst stages = ORDER.filter(s => act.some(c => c.stage === s));\nconst L = ctx.language === 'Bangla' ? 'Bangla in Bengali script (polite, simple business Bangla as used by Dhaka wholesalers)' : 'clear, polite business English';\nconst anon = act.slice(0, 10).map((c, i) => ({ ref: 'C' + (i + 1), stage: c.stage, invoices: c.invoices.length, partly_paid: c.invoices.some(x => x.paid > 0), broke_promise: c.promise && c.promise.status === 'Broken', promise_coming: c.promise && /Upcoming|Due today/.test(c.promise.status), risk: c.level }));\nconst prompt = `You write payment reminder templates for ${ctx.business}, a fictional wholesale business in Dhaka, Bangladesh, to its trade customers (shops). Write in ${L}.\\nTone by stage: Due soon = friendly heads-up before the due date; Friendly = warm, assume it was simply missed; Reminder = polite but clear; Firm = firm, ask for a payment date today and say new credit may be paused; Final notice = formal final notice before supply on credit is stopped and the account goes to our recovery team, still respectful; Promise follow-up = thank them for their promise and confirm it; Broken promise = disappointed but respectful, ask for a new firm date and a part payment now.\\nStages needed: ${JSON.stringify(stages.length ? stages : ['Friendly'])}.\\nUse ONLY these tokens for facts, exactly as written: [[NAME]] (customer), [[AMOUNT]] (total due), [[INVOICES]] (invoice list), [[DAYS]] (days overdue), [[DUE_DATE]], [[PROMISE_DATE]], [[PAY_LINK]], [[BUSINESS]]. Never write any number, amount, date, phone number or bank detail yourself. No emoji. Never threaten, insult or shame, and no legal threats.\\nReturn: templates (one for EVERY stage: {stage, whatsapp (max 60 words, starts with a greeting and [[NAME]], includes [[AMOUNT]] and [[PAY_LINK]]), email_subject, email_body (60-120 words, greeting with [[NAME]], must include [[AMOUNT]], [[INVOICES]] and [[PAY_LINK]], sign off with [[BUSINESS]] accounts team)}), notes (one for EVERY ref: {ref, line (one short sentence in ${L} for the collector's phone call script about this customer's situation, no numbers)}).\\nCustomers (anonymous): ${JSON.stringify(anon)}`;\nconst _jp = prompt + \"\\n\\nReturn ONLY one valid JSON object, no markdown, no extra text, with exactly this shape: {\\\"templates\\\": [{\\\"stage\\\": string, \\\"whatsapp\\\": string, \\\"email_subject\\\": string, \\\"email_body\\\": string}, ...], \\\"notes\\\": [{\\\"ref\\\": string, \\\"line\\\": string}, ...]}\";\nconst gbody = { model: \"openai/gpt-oss-120b\", temperature: 0.5, reasoning_effort: 'low', max_completion_tokens: 6000, messages: [{ role: 'user', content: _jp }] };\ngbody.response_format = { type: 'json_object' };\n\nreturn [{ json: { ctx, gbody } }];"
+      },
+      "id": "f9c4f9f2-7800-564f-8132-a097deea06d2",
+      "name": "Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gbody) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "797555c6-3d8d-5f75-8e67-fd90f535cd21",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "GROQ_CREDENTIAL_ID",
+          "name": "Groq"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({}, $('Brief').item.json.gbody, { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', tools: undefined, reasoning_effort: undefined, max_completion_tokens: undefined, max_tokens: 4000 })) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "38306491-8af6-50c7-90b0-2f1a7ef05ad9",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 8000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $('Brief').first().json.ctx; const r = $input.first().json;\nctx.models = (ctx.models || []).concat(String(r.model || 'free model').replace(/^.*\\//, ''));\n\nconst HOL = {\"2026-12-16\": \"Victory Day\", \"2026-12-25\": \"Christmas Day\", \"2027-02-21\": \"Language Martyrs' Day\", \"2027-03-09\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-10\": \"Eid ul-Fitr (approx.)\", \"2027-03-11\": \"Eid ul-Fitr holiday (approx.)\", \"2027-03-26\": \"Independence Day\", \"2027-04-14\": \"Pohela Boishakh\", \"2027-05-01\": \"May Day\", \"2027-05-16\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-17\": \"Eid ul-Adha (approx.)\", \"2027-05-18\": \"Eid ul-Adha holiday (approx.)\", \"2027-05-20\": \"Buddha Purnima (approx.)\", \"2027-08-05\": \"July Mass Uprising Day\", \"2027-08-25\": \"Janmashtami (approx.)\", \"2027-10-16\": \"Durga Puja (approx.)\", \"2027-12-16\": \"Victory Day\", \"2027-12-25\": \"Christmas Day\"}, DAY = 864e5;\nconst iso = t => new Date(t).toISOString().slice(0, 10);\nconst wd = t => new Date(t).getUTCDay();\nconst WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];\nconst MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst nice = s => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };\nconst tk = v => Math.round(v).toLocaleString('en-IN');\nconst BND = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst BMN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];\nconst niceBn = s => { const d = new Date(s + 'T00:00:00Z'); return BND(d.getUTCDate()) + ' ' + BMN[d.getUTCMonth()] + ' ' + BND(d.getUTCFullYear()); };\nconst EMOJI = /[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{1F000}-\\u{1F2FF}\\u{FE0F}]/gu;\nconst noMoney = s => String(s || '').replace(/(BDT|USD|Tk\\.?|taka|টাকা|৳|\\$)\\s?[\\d০-৯][\\d০-৯,.]*(\\s?(lakh|lac|k|thousand|লাখ|হাজার))?/gi, '').replace(/[\\d০-৯][\\d০-৯,.]*\\s?(lakh|lac|লাখ|হাজার)\\s?(taka|টাকা)?/gi, '');\n\nif (r && r.error && !r.choices) ctx.models[ctx.models.length - 1] = 'rule-based fallback (free AI busy)';\nconst g = (r && r.error && !r.choices ? null : gjson(r)) || {};\nconst bn = ctx.language === 'Bangla';\nconst TOK = /\\[\\[[A-Z_]+\\]\\]/g;\n// guard: drop any sentence where the AI wrote a digit itself (amounts and dates only come from code tokens)\nconst clean = s => String(s || '').replace(EMOJI, '').replace(/\\r/g, '').split(/\\n/).map(line => line.split(/(?<=[.!?।])\\s+/).filter(x => !/[0-9০-৯]/.test(x.replace(TOK, ''))).join(' ')).join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\nconst FB_EN = { 'Due soon': ['Hello [[NAME]], a friendly reminder from [[BUSINESS]]: [[AMOUNT]] falls due on [[DUE_DATE]]. You can pay here: [[PAY_LINK]]. Thank you for your business.', 'Payment due soon',\n    'Dear [[NAME]],\\n\\nThis is a friendly reminder that [[AMOUNT]] for the invoices below falls due on [[DUE_DATE]].\\n\\n[[INVOICES]]\\n\\nYou can pay by bKash, Nagad or bank transfer here: [[PAY_LINK]]\\n\\nThank you,\\n[[BUSINESS]] accounts team'],\n  'Friendly': ['Hello [[NAME]], hope all is well. Our records show [[AMOUNT]] is still open with [[BUSINESS]]. If already paid, please ignore. Pay here: [[PAY_LINK]]', 'A quick reminder about your open invoices',\n    'Dear [[NAME]],\\n\\nWe hope business is going well. Our records show the invoices below are still open, total [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nIt may simply have been missed. You can pay here: [[PAY_LINK]]\\n\\nIf you have already paid, please ignore this message.\\n\\nThank you,\\n[[BUSINESS]] accounts team'],\n  'Reminder': ['Dear [[NAME]], [[AMOUNT]] has been overdue for [[DAYS]] days. Please arrange payment this week: [[PAY_LINK]]. Thank you. [[BUSINESS]]', 'Reminder: overdue invoices',\n    'Dear [[NAME]],\\n\\nThe invoices below are now [[DAYS]] days overdue, total [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nPlease arrange payment this week here: [[PAY_LINK]], or reply with the date you can pay.\\n\\nThank you,\\n[[BUSINESS]] accounts team'],\n  'Firm': ['Dear [[NAME]], [[AMOUNT]] is [[DAYS]] days overdue. Please pay or confirm a payment date today, otherwise new credit orders may be paused. [[PAY_LINK]]', 'Overdue account: please confirm a payment date today',\n    'Dear [[NAME]],\\n\\nYour account has [[AMOUNT]] overdue by [[DAYS]] days:\\n\\n[[INVOICES]]\\n\\nPlease pay or confirm a firm payment date today. Until then, new orders on credit may be paused.\\n\\nPay here: [[PAY_LINK]]\\n\\n[[BUSINESS]] accounts team'],\n  'Final notice': ['Dear [[NAME]], final notice: [[AMOUNT]] is [[DAYS]] days overdue. Please pay now to avoid credit being stopped and the account going to our recovery team. [[PAY_LINK]]', 'Final notice: overdue balance',\n    'Dear [[NAME]],\\n\\nThis is a final notice. The invoices below are [[DAYS]] days overdue, total [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nPlease pay now here: [[PAY_LINK]]. If we do not hear from you, supply on credit will stop and the account will be handed to our recovery team.\\n\\n[[BUSINESS]] accounts team'],\n  'Promise follow-up': ['Hello [[NAME]], thank you for your promise to pay [[AMOUNT]] on [[PROMISE_DATE]]. Here is the link for your convenience: [[PAY_LINK]]. [[BUSINESS]]', 'Thank you for your payment commitment',\n    'Dear [[NAME]],\\n\\nThank you for confirming that you will pay on [[PROMISE_DATE]]. For your reference, the open invoices are:\\n\\n[[INVOICES]]\\n\\nTotal: [[AMOUNT]]. Pay here: [[PAY_LINK]]\\n\\nThank you,\\n[[BUSINESS]] accounts team'],\n  'Broken promise': ['Dear [[NAME]], we did not receive the payment promised for [[PROMISE_DATE]]. [[AMOUNT]] is still due. Please make a part payment today and share a new date: [[PAY_LINK]]', 'Missed payment promise',\n    'Dear [[NAME]],\\n\\nWe were expecting your payment on [[PROMISE_DATE]] but have not received it. The balance of [[AMOUNT]] is still open:\\n\\n[[INVOICES]]\\n\\nPlease make a part payment today and let us know a new firm date. Pay here: [[PAY_LINK]]\\n\\n[[BUSINESS]] accounts team'] };\nconst FB_BN = { 'Due soon': ['আসসালামু আলাইকুম [[NAME]], [[BUSINESS]] থেকে মনে করিয়ে দিচ্ছি: [[DUE_DATE]] তারিখে [[AMOUNT]] পরিশোধের সময়। লিংক: [[PAY_LINK]]। ধন্যবাদ।', 'পরিশোধের তারিখ কাছে',\n    'প্রিয় [[NAME]],\\n\\nনিচের ইনভয়েসগুলোর [[AMOUNT]] পরিশোধের তারিখ [[DUE_DATE]]।\\n\\n[[INVOICES]]\\n\\nবিকাশ, নগদ বা ব্যাংকে পরিশোধ করতে পারেন: [[PAY_LINK]]\\n\\nধন্যবাদ,\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Friendly': ['আসসালামু আলাইকুম [[NAME]], আশা করি ভালো আছেন। [[BUSINESS]]-এ আপনার [[AMOUNT]] বকেয়া রয়েছে। পরিশোধ করে থাকলে এই বার্তাটি উপেক্ষা করুন। লিংক: [[PAY_LINK]]', 'বকেয়া ইনভয়েসের কথা মনে করিয়ে দিচ্ছি',\n    'প্রিয় [[NAME]],\\n\\nআশা করি ব্যবসা ভালো চলছে। আমাদের হিসাবে নিচের ইনভয়েসগুলো এখনো বকেয়া, মোট [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nহয়তো খেয়াল করা হয়নি। পরিশোধের লিংক: [[PAY_LINK]]\\n\\nধন্যবাদ,\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Reminder': ['প্রিয় [[NAME]], [[AMOUNT]] [[DAYS]] দিন ধরে বকেয়া। এই সপ্তাহের মধ্যে পরিশোধের অনুরোধ রইল: [[PAY_LINK]]। ধন্যবাদ, [[BUSINESS]]', 'বকেয়া পরিশোধের অনুরোধ',\n    'প্রিয় [[NAME]],\\n\\nনিচের ইনভয়েসগুলো [[DAYS]] দিন ধরে বকেয়া, মোট [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nএই সপ্তাহের মধ্যে পরিশোধ করুন অথবা কবে দিতে পারবেন জানান। লিংক: [[PAY_LINK]]\\n\\nধন্যবাদ,\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Firm': ['প্রিয় [[NAME]], [[AMOUNT]] [[DAYS]] দিন ধরে বকেয়া। আজই পরিশোধ করুন বা নির্দিষ্ট তারিখ জানান, না হলে নতুন বাকিতে মাল দেওয়া বন্ধ থাকতে পারে। [[PAY_LINK]]', 'আজই পরিশোধের তারিখ জানান',\n    'প্রিয় [[NAME]],\\n\\nআপনার হিসাবে [[AMOUNT]] [[DAYS]] দিন ধরে বকেয়া:\\n\\n[[INVOICES]]\\n\\nআজই পরিশোধ করুন অথবা নির্দিষ্ট তারিখ জানান। ততদিন বাকিতে নতুন অর্ডার বন্ধ থাকতে পারে।\\n\\nলিংক: [[PAY_LINK]]\\n\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Final notice': ['প্রিয় [[NAME]], চূড়ান্ত নোটিশ: [[AMOUNT]] [[DAYS]] দিন ধরে বকেয়া। এখনই পরিশোধ করুন, না হলে বাকি বন্ধ হবে এবং হিসাবটি আদায় টিমের কাছে যাবে। [[PAY_LINK]]', 'চূড়ান্ত নোটিশ: বকেয়া পরিশোধ',\n    'প্রিয় [[NAME]],\\n\\nএটি চূড়ান্ত নোটিশ। নিচের ইনভয়েসগুলো [[DAYS]] দিন ধরে বকেয়া, মোট [[AMOUNT]]:\\n\\n[[INVOICES]]\\n\\nএখনই পরিশোধ করুন: [[PAY_LINK]]। সাড়া না পেলে বাকিতে মাল দেওয়া বন্ধ হবে এবং হিসাবটি আমাদের আদায় টিমের কাছে যাবে।\\n\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Promise follow-up': ['আসসালামু আলাইকুম [[NAME]], [[PROMISE_DATE]] তারিখে [[AMOUNT]] পরিশোধের কথা দেওয়ার জন্য ধন্যবাদ। লিংক: [[PAY_LINK]]। [[BUSINESS]]', 'পরিশোধের প্রতিশ্রুতির জন্য ধন্যবাদ',\n    'প্রিয় [[NAME]],\\n\\n[[PROMISE_DATE]] তারিখে পরিশোধের কথা দেওয়ার জন্য ধন্যবাদ। বকেয়া ইনভয়েস:\\n\\n[[INVOICES]]\\n\\nমোট [[AMOUNT]]। লিংক: [[PAY_LINK]]\\n\\nধন্যবাদ,\\n[[BUSINESS]] হিসাব বিভাগ'],\n  'Broken promise': ['প্রিয় [[NAME]], [[PROMISE_DATE]] তারিখে কথা দেওয়া টাকা পাইনি। [[AMOUNT]] এখনো বকেয়া। আজ কিছু টাকা দিয়ে নতুন তারিখ জানান: [[PAY_LINK]]', 'প্রতিশ্রুত পরিশোধ পাওয়া যায়নি',\n    'প্রিয় [[NAME]],\\n\\n[[PROMISE_DATE]] তারিখে আপনার পরিশোধের কথা ছিল, কিন্তু আমরা পাইনি। মোট [[AMOUNT]] এখনো বকেয়া:\\n\\n[[INVOICES]]\\n\\nআজ আংশিক পরিশোধ করে নতুন নির্দিষ্ট তারিখ জানান। লিংক: [[PAY_LINK]]\\n\\n[[BUSINESS]] হিসাব বিভাগ'] };\nconst FB = bn ? FB_BN : FB_EN;\nconst tpl = {}, guards = [];\nfor (const s of Object.keys(FB)) {\n  const m = arr(g.templates).find(t => String(t.stage || '').trim().toLowerCase() === s.toLowerCase()) || {};\n  let wa = clip(clean(m.whatsapp), 700), sub = clip(clean(noMoney(m.email_subject)).replace(/\\n/g, ' '), 140), body = clip(clean(m.email_body), 2200);\n  const okWa = wa.includes('[[NAME]]') && wa.includes('[[AMOUNT]]') && wa.replace(TOK, '').trim().length > 20;\n  const okBody = body.includes('[[AMOUNT]]') && body.replace(TOK, '').trim().length > 60;\n  if (!okWa) wa = FB[s][0]; if (!sub) sub = FB[s][1]; if (!okBody) body = FB[s][2];\n  if (!body.includes('[[INVOICES]]')) body = body.replace(/\\n\\n/, '\\n\\n[[INVOICES]]\\n\\n');\n  body = body.replace(/[ \\t]*:?[ \\t]*\\[\\[INVOICES\\]\\][ \\t]*[।.,;:]?[ \\t]*/, ':\\n\\n[[INVOICES]]\\n\\n').replace(/\\n{3,}/g, '\\n\\n');\n  if (!body.includes('[[PAY_LINK]]')) body += '\\n\\n' + (bn ? 'পরিশোধের লিংক: ' : 'Pay here: ') + '[[PAY_LINK]]';\n  if (!wa.includes('[[PAY_LINK]]')) wa += ' [[PAY_LINK]]';\n  tpl[s] = { whatsapp: wa, subject: sub, body, ai: okWa && okBody };\n  if (!(okWa && okBody) && ctx.customers.some(c => c.stage === s)) guards.push(s);\n}\nconst notes = arr(g.notes);\nconst amt = v => bn ? '৳' + BND(tk(v)) : 'BDT ' + tk(v);\nconst dt = s => s ? (bn ? niceBn(s) : nice(s)) : '';\nconst gsm = s => /^[\\x20-\\x7E\\n]*$/.test(s);\nconst act = ctx.customers.filter(c => c.stage !== 'Not due');\nctx.messages = act.slice(0, 40).map((c, i) => {\n  const t = tpl[c.stage]; const link = ctx.pay_base + encodeURIComponent(c.cid);\n  const lines = c.invoices.map(x => '- ' + x.inv + (bn ? ' (' + dt(x.due) + ' পরিশোধযোগ্য): ' : ' (due ' + dt(x.due) + '): ') + amt(x.out)).join('\\n');\n  const days = Math.max(0, c.oldest);\n  const fill = (s, inv) => s.replace(/\\[\\[PAY_LINK\\]\\](?=[।.,;:!?)])/g, '[[PAY_LINK]] ').replace(/(৳|BDT|Tk\\.?|টাকা|taka)\\s*\\[\\[AMOUNT\\]\\]/gi, '[[AMOUNT]]').replace(/\\[\\[AMOUNT\\]\\]\\s*(টাকা|taka|tk\\.?|BDT)/gi, '[[AMOUNT]]').replace(/\\[\\[NAME\\]\\]/g, c.name).replace(/\\[\\[AMOUNT\\]\\]/g, amt(c.total)).replace(/\\[\\[INVOICES\\]\\]/g, inv).replace(/\\[\\[DAYS\\]\\]/g, bn ? BND(days) : String(days))\n    .replace(/\\[\\[DUE_DATE\\]\\]/g, dt(c.next_due || (c.invoices[0] || {}).due)).replace(/\\[\\[PROMISE_DATE\\]\\]/g, dt(c.promise ? c.promise.date : '') || (bn ? 'নির্ধারিত দিনে' : 'the agreed date'))\n    .replace(/\\[\\[PAY_LINK\\]\\]/g, link).replace(/\\[\\[BUSINESS\\]\\]/g, ctx.business).replace(TOK, '').replace(/[ \\t]{2,}/g, ' ');\n  const short = c.name.length > 22 ? c.name.split(/\\s+/).slice(0, 2).join(' ') : c.name;\n  let sms;\n  if (bn) { sms = short + ', ' + ctx.business + '-এ আপনার বকেয়া ' + amt(c.total) + '।' + (c.stage === 'Final notice' ? ' চূড়ান্ত নোটিশ।' : '') + ' পরিশোধ: ' + link; }\n  else { const parts = [short + ': ' + ctx.business + (c.stage === 'Final notice' ? ' FINAL NOTICE.' : ' reminder.'), ' BDT ' + tk(c.total) + (days > 0 ? ' overdue ' + days + 'd' : ' due ' + dt(c.next_due)), ' (' + c.invoices.length + ' inv).', ' Pay: ' + link, ' Thanks'];\n    sms = parts.join(''); for (const k of [4, 2]) if (sms.length > 160) { parts[k] = ''; sms = parts.join(''); } if (sms.length > 160) sms = sms.slice(0, 160); }\n  const uni = !gsm(sms); const segs = uni ? (sms.length <= 70 ? 1 : Math.ceil(sms.length / 67)) : (sms.length <= 160 ? 1 : Math.ceil(sms.length / 153));\n  const n = i < 10 ? notes.find(o => String(o.ref || '').trim().toUpperCase() === 'C' + (i + 1)) : null;\n  let note = n ? clip(clean(n.line).replace(/\\n/g, ' '), 220) : '';\n  if (!note) note = c.stage === 'Broken promise' ? (bn ? 'আগের প্রতিশ্রুতি রাখেননি; আজ আংশিক পরিশোধ ও নতুন তারিখ চান।' : 'Missed the last promise: ask for a part payment today and a new firm date.')\n    : c.stage === 'Promise follow-up' ? (bn ? 'প্রতিশ্রুতির কথা মনে করিয়ে দিন ও ধন্যবাদ জানান।' : 'Confirm the promised date and thank them.')\n    : c.level === 'High' ? (bn ? 'দীর্ঘদিনের বকেয়া; আজই নির্দিষ্ট তারিখ চান।' : 'Long overdue: ask for a firm date today.') : (bn ? 'ভদ্রভাবে মনে করিয়ে দিন।' : 'Polite reminder; check if anything is wrong with the invoices.');\n  return { cid: c.cid, name: c.name, stage: c.stage, level: c.level, total: c.total, link, whatsapp: fill(t.whatsapp, lines.replace(/\\n/g, '; ')).replace(/\\n+/g, ' '), email_subject: fill(t.subject, ''), email_body: fill(t.body, lines),\n    sms, sms_chars: sms.length, sms_segments: segs, sms_unicode: uni, call_note: note, template_from_ai: t.ai };\n});\nctx.msg_guards = guards;\n\nreturn [{ json: { ctx } }];"
+      },
+      "id": "0fde1cda-e9ee-56eb-a033-65c053e3ab41",
+      "name": "Validate + guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Free LLM (Groq gpt-oss → OpenRouter :free)": {
+      "main": [
+        [
+          {
+            "node": "Validate + guard",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief": {
+      "main": [
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback": {
+      "main": [
+        [
+          {
+            "node": "Validate + guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
